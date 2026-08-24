@@ -1,3 +1,7 @@
+### 0.9.0 / 2026-12-03
+* Report checks whose definition is split across files and disagrees
+* Report checks that disagree about the value of the same Puppet class parameter
+
 ### 0.8.0 / 2026-11-24
 * **BREAKING:** Report an error when a check's `value` is `null`. A `null`
   overrides lower Hiera layers with the parameter's default. Remove the
