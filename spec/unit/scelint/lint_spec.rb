@@ -156,6 +156,41 @@ RSpec.describe Scelint::Lint do
     end
   end
 
+  context 'with checks that declare the same resource twice' do
+    subject(:lint) do
+      described_class.new(
+        [File.join(File.expand_path('../../fixtures', __dir__), 'modules', 'test_module_19')],
+        resource_identity: { 'test_module_19::resources' => ['path'] },
+      )
+    end
+
+    let(:unconfigured) do
+      described_class.new([File.join(File.expand_path('../../fixtures', __dir__), 'modules', 'test_module_19')])
+    end
+
+    it 'reports two checks in one profile declaring the same resource' do
+      expect(lint.errors).to include(a_string_matching(%r{duplicate resource declared by 'A friendly label'}))
+    end
+
+    it 'warns about a duplicate that no profile currently pairs up' do
+      expect(lint.warnings).to include(a_string_matching(%r{Latent label one.*does not fail yet}))
+    end
+
+    it 'does nothing without a resource identity for the parameter' do
+      expect(unconfigured.errors + unconfigured.warnings).to be_empty
+    end
+
+    it 'skips data that cannot be merged, which other checks report' do
+      broken = described_class.new(
+        [File.join(File.expand_path('../../fixtures', __dir__), 'modules', 'broken_module_00')],
+        resource_identity: { 'broken_00::param' => ['path'] },
+      )
+
+      expect(broken.errors.count).to eq(3)
+      expect(broken.warnings).to be_empty
+    end
+  end
+
   context 'validating all test modules at once' do
     subject(:lint) { described_class.new(test_modules) }
 

@@ -1,0 +1,10 @@
+---
+version: 2.0.0
+ce:
+  19_ce1:
+    controls:
+      19_control1: true
+  # Claimed by 19_latent_b only, and by no profile.
+  19_ce_unmapped:
+    controls:
+      19_control_unmapped: true
