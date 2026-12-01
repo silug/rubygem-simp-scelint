@@ -5,8 +5,8 @@ require 'spec_helper'
 RSpec.describe Scelint::Lint do
   # Each test assumes 3 files, no errors, no warnings, no notes.
   # Exceptions are listed below.
-  let(:lint_files) { { '04' => 37, '11' => 2, '16' => 4 } }
-  let(:lint_errors) { { '12' => 2, '13' => 4, '16' => 3 } }
+  let(:lint_files) { { '04' => 37, '11' => 2, '16' => 4, '17' => 4, '18' => 5 } }
+  let(:lint_errors) { { '12' => 2, '13' => 4, '16' => 3, '17' => 1, '18' => 3 } }
   let(:lint_warnings) { { '04' => 17, '13' => 2 } }
   let(:lint_notes) { { '11' => 1 } }
 
@@ -83,6 +83,54 @@ RSpec.describe Scelint::Lint do
 
     it 'reports a rule whose name only ends with the other rule name' do
       expect(lint.errors).to include(a_string_matching(%r{'16_ce_shorter_name': conflicting oval-ids}))
+    end
+  end
+
+  context 'with revision drift allowed' do
+    def lint_with(index, patterns)
+      described_class.new([File.join(File.expand_path('../../fixtures', __dir__), 'modules', "test_module_#{index}")],
+                          allow_revision_drift: patterns)
+    end
+
+    it 'ignores another revision of the same rule between two files the pattern matches' do
+      expect(lint_with('17', ['rel2_*']).errors).to be_empty
+    end
+
+    it 'still reports the drift when the pattern matches only one of the files' do
+      expect(lint_with('17', ['rel2_manual*']).errors).to include(a_string_matching(%r{'17_ce_revision_drift': conflicting oval-ids}))
+    end
+
+    it 'does not pair files matched by different patterns' do
+      expect(lint_with('17', ['rel2_manual*', 'rel2_scap*']).errors).to include(a_string_matching(%r{'17_ce_revision_drift': conflicting oval-ids}))
+    end
+
+    it 'ignores the drift when any of several patterns matches both files' do
+      expect(lint_with('17', ['other_*', 'rel2_*']).errors).to be_empty
+    end
+
+    it 'does not match the pattern against CE names' do
+      expect(lint_with('17', ['17_ce_*']).errors).to include(a_string_matching(%r{'17_ce_revision_drift': conflicting oval-ids}))
+    end
+
+    it 'still reports a superseded release left beside the matching pair' do
+      lint = lint_with('18', ['rel2_*'])
+
+      expect(lint.errors.count).to eq(2)
+      expect(lint.errors).to all(match(%r{'18_ce_stale_release': conflicting oval-ids.*rel1_scap\.yaml}))
+    end
+
+    it 'still reports different rules between two files the pattern matches' do
+      lint = lint_with('16', ['ces_*'])
+
+      expect(lint.errors).not_to include(a_string_matching(%r{16_ce_conflicting}))
+      expect(lint.errors).to include(a_string_matching(%r{'16_ce_suffix_only': conflicting oval-ids}))
+      expect(lint.errors).to include(a_string_matching(%r{'16_ce_shorter_name': conflicting oval-ids}))
+    end
+
+    it 'warns about a pattern that matches no file' do
+      lint = lint_with('17', ['rel2_*', 'no_such_file*'])
+
+      expect(lint.warnings).to eq(["--allow-revision-drift pattern 'no_such_file*' matches no file"])
     end
   end
 

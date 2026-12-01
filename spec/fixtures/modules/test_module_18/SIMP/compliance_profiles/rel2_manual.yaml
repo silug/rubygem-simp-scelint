@@ -1,0 +1,11 @@
+---
+version: 2.0.0
+ce:
+  # The same rule at a different revision in each of the three files:
+  # rel2_manual.yaml and rel2_scap.yaml are one release, and rel1_scap.yaml is
+  # a superseded release left beside them.
+  18_ce_stale_release:
+    controls:
+      18_control1: true
+    oval-ids:
+    - SV-180001r200000_rule

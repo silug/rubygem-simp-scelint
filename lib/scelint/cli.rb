@@ -3,6 +3,7 @@
 require 'scelint'
 require 'thor'
 require 'logger'
+require 'shellwords'
 
 # SCELint CLI
 class Scelint::CLI < Thor
@@ -13,12 +14,13 @@ class Scelint::CLI < Thor
   DEFAULTS_FILE = '.scelint'
 
   # Load default arguments from .scelint in the current directory.
-  # Each non-blank, non-comment line may contain one or more arguments.
+  # Each non-blank, non-comment line may contain one or more arguments,
+  # split as a shell would, so quoted arguments work as on the command line.
   def self.load_defaults
     return [] unless File.exist?(DEFAULTS_FILE)
     File.readlines(DEFAULTS_FILE, chomp: true)
         .reject { |line| line.strip.empty? || line.strip.start_with?('#') }
-        .flat_map(&:split)
+        .flat_map { |line| Shellwords.split(line) }
   end
 
   # When the first argument is not a known subcommand or an option flag,
@@ -38,9 +40,12 @@ class Scelint::CLI < Thor
   desc 'lint PATH', 'Lint all files in PATH'
   option :strict, type: :boolean, aliases: '-s', default: false
   option :allow_reserved_words, type: :boolean, default: false
+  option :allow_revision_drift, type: :string, repeatable: true, banner: 'PATTERN',
+                                desc: 'Let two files whose names both match PATTERN name different revisions of the same DISA rule (repeatable)'
   def lint(*paths)
     paths = ['.'] if paths.nil? || paths.empty?
-    lint = Scelint::Lint.new(paths, logger: logger, allow_reserved_words: options[:allow_reserved_words])
+    lint = Scelint::Lint.new(paths, logger: logger, allow_reserved_words: options[:allow_reserved_words],
+                                    allow_revision_drift: options[:allow_revision_drift] || [])
 
     count = lint.files.count
 

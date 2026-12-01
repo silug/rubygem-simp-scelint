@@ -1,0 +1,10 @@
+---
+version: 2.0.0
+ce:
+  # Given another revision of the same rule in rel2_scap.yaml, as when a manual
+  # and a SCAP benchmark for one DISA release disagree on rule revisions.
+  17_ce_revision_drift:
+    controls:
+      17_control1: true
+    oval-ids:
+    - SV-170001r100000_rule

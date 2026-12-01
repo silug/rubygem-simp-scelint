@@ -153,6 +153,13 @@ RSpec.describe Scelint::CLI do
                                           .and_return(['# this is a comment', '--strict'])
         expect(described_class.load_defaults).to eq(['--strict'])
       end
+
+      it 'removes quotes as a shell would' do
+        allow(File).to receive(:exist?).with(described_class::DEFAULTS_FILE).and_return(true)
+        allow(File).to receive(:readlines).with(described_class::DEFAULTS_FILE, chomp: true)
+                                          .and_return(["--allow-revision-drift 'rel2_*' --strict", '--allow-revision-drift "a b*"'])
+        expect(described_class.load_defaults).to eq(['--allow-revision-drift', 'rel2_*', '--strict', '--allow-revision-drift', 'a b*'])
+      end
     end
 
     context 'when .scelint contains --allow-reserved-words' do
@@ -192,6 +199,53 @@ RSpec.describe Scelint::CLI do
 
       it 'exits 0 with --allow-reserved-words and --strict' do
         expect(run_cli(['--allow-reserved-words', '--strict', reserved_word_module_path])).to eq(0)
+      end
+    end
+  end
+
+  describe '--allow-revision-drift option' do
+    let(:revision_drift_module_path) { File.join(fixtures_dir, 'test_module_17') }
+    let(:stale_release_module_path) { File.join(fixtures_dir, 'test_module_18') }
+
+    it 'exits 1 without --allow-revision-drift' do
+      expect(run_cli([revision_drift_module_path])).to eq(1)
+    end
+
+    it 'exits 0 with a pattern matching both files' do
+      expect(run_cli(['--allow-revision-drift', 'rel2_*', revision_drift_module_path])).to eq(0)
+    end
+
+    it 'exits 1 with a pattern that matches neither file' do
+      expect(run_cli(['--allow-revision-drift', 'other_*', revision_drift_module_path])).to eq(1)
+    end
+
+    it 'accepts the option more than once' do
+      expect(run_cli(['--allow-revision-drift', 'other_*', '--allow-revision-drift', 'rel2_*', revision_drift_module_path])).to eq(0)
+    end
+
+    it 'exits 1 when a superseded release sits beside the matching pair' do
+      expect(run_cli(['--allow-revision-drift', 'rel2_*', stale_release_module_path])).to eq(1)
+    end
+
+    it 'exits 1 with --strict when a pattern matches no file' do
+      expect(run_cli(['--strict', '--allow-revision-drift', 'rel2_*', '--allow-revision-drift', 'typo_*', revision_drift_module_path])).to eq(1)
+    end
+
+    context 'with a real .scelint file' do
+      around(:each) do |example|
+        Dir.mktmpdir do |dir|
+          Dir.chdir(dir) { example.run }
+        end
+      end
+
+      before(:each) do
+        allow(described_class).to receive(:load_defaults).and_call_original
+      end
+
+      it 'applies a quoted pattern and still lints a path given after it' do
+        File.write(described_class::DEFAULTS_FILE, "--strict\n--allow-revision-drift 'rel2_*'\n")
+
+        expect(run_cli([revision_drift_module_path])).to eq(0)
       end
     end
   end

@@ -1,0 +1,10 @@
+---
+version: 2.0.0
+checks:
+  17_check1:
+    type: puppet-class-parameter
+    settings:
+      parameter: test_module_17::test_param
+      value: a string
+    ces:
+    - 17_ce_revision_drift

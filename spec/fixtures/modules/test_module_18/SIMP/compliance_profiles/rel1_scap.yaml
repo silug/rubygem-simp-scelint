@@ -1,0 +1,6 @@
+---
+version: 2.0.0
+ce:
+  18_ce_stale_release:
+    oval-ids:
+    - xccdf_mil.disa.stig_rule_SV-180001r100000_rule

@@ -1,0 +1,6 @@
+---
+version: 2.0.0
+ce:
+  17_ce_revision_drift:
+    oval-ids:
+    - xccdf_mil.disa.stig_rule_SV-170001r200000_rule
